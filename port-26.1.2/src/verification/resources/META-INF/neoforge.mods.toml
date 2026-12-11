@@ -1,0 +1,13 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+[[mods]]
+modId="sablecompanion_checks"
+version="1.0.0"
+displayName="Sable Companion isolated validation"
+[[dependencies.sablecompanion_checks]]
+modId="sablecompanion"
+type="required"
+versionRange="[1,)"
+ordering="AFTER"
+side="BOTH"

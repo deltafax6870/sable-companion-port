@@ -1,0 +1,39 @@
+plugins { id 'java-library'; id 'net.neoforged.moddev' version '2.0.140' }
+group = 'dev.ryanhcode.sable-companion'
+version = '1.6.0-port26.1.2'
+java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+neoForge {
+    version = '26.1.2.122'
+    mods { sablecompanion { sourceSet(sourceSets.main) } }
+    runs {
+        server { server(); gameDirectory = layout.projectDirectory.dir('.local/server'); programArguments.add('--nogui'); jvmArguments.addAll(['-Xms256M', '-Xmx768M']) }
+        client { client(); gameDirectory = layout.projectDirectory.dir('.local/client'); jvmArguments.addAll(['-Xms256M', '-Xmx1024M']) }
+    }
+}
+sourceSets.main.java.srcDirs = ['../common/src/main/java']
+sourceSets.main.resources.srcDirs = ['../common/src/main/resources']
+tasks.named('processResources') {
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand(license:'MIT', github_url:'https://github.com/ryanhcode/sable-companion', mod_id:'sablecompanion',
+            version:project.version, mod_name:'Sable Companion', authors:'RyanHCode, Ocelot',
+            mod_description:'A lightweight library for making mods compatible with Sable', minecraft_version:'26.1.2')
+    }
+}
+tasks.named('jar') { from('../LICENSE'); from('UPSTREAM.md') }
+
+if (providers.gradleProperty('portVerify').isPresent()) {
+    sourceSets { verification { compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath; runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath } }
+    neoForge.mods { sablecompanion_checks { sourceSet(sourceSets.verification) } }
+    neoForge.runs.server { jvmArguments.add('-Dsablecompanion.verifyServer=true') }
+    neoForge.runs.client { jvmArguments.add('-Dsablecompanion.verifyClient=true'); programArguments.addAll('--quickPlaySingleplayer', 'CompanionValidation', '--width', '854', '--height', '480') }
+    tasks.named('runServer') {
+        doFirst {
+            def file = layout.projectDirectory.file('.local/server/server.properties').asFile
+            def settings = new Properties()
+            if (file.exists()) file.withInputStream { settings.load(it) }
+            if (settings.getProperty('server-ip') != '127.0.0.1' || settings.getProperty('server-port') != '0')
+                throw new GradleException('Fixture requires loopback binding and an ephemeral port.')
+            layout.projectDirectory.file('.local/server/companion-checks-passed.txt').asFile.delete()
+        }
+    }
+}
